@@ -20,13 +20,13 @@ import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const VERSION = '0.1.3';
+export const VERSION = '0.1.4';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIR = process.env.ZH_DIR || '/var/lib/zappio-home';
 const PORT = +(process.env.ZH_PORT || 8780);
 const ADMIN_PORT = +(process.env.ZH_ADMIN_PORT || 8781);
 const ALLOW_PRIVATE = process.env.ZH_ALLOW_PRIVATE === '1'; // tests only
-const PAGE = process.env.ZH_PAGE || 'https://psyclan.github.io/zappio-add/tesla.html';
+const PAGE = process.env.ZH_PAGE || 'https://zappio-api.andreas-9ac.workers.dev/app/';
 const MAX_STREAMS = +(process.env.ZH_MAX_STREAMS || 6);
 const MAX_LIST = 4 * 1024 * 1024;
 const UA = 'VLC/3.0.20 LibVLC/3.0.20';

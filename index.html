@@ -90,7 +90,7 @@
     ['h1', 'lead', 'bm', 'bx', 'lopt', 'safe', 'dh', 'dl', 'send'].forEach(function (k) { $(k).textContent = T[k]; });
     ['lu', 'ls', 'lusr', 'lpw', 'ln', 'le'].forEach(function (k) { $(k).firstChild.textContent = T[k] + ' '; });
   }
-  // Opened from the car test page (tesla.html): talk about the car instead of the TV
+  // Opened from the car (to=car): talk about the car instead of the TV
   if (h.to === 'car') {
     T.send = en ? 'Send to the car' : 'Skicka till bilen'; T.e_link = en ? 'Scan the QR code in the car again – this link is not complete.' : 'Skanna QR-koden i bilen igen – den här länken är inte komplett.';
     $('send').textContent = T.send;
