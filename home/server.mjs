@@ -20,7 +20,7 @@ import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const VERSION = '0.1.2';
+export const VERSION = '0.1.3';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIR = process.env.ZH_DIR || '/var/lib/zappio-home';
 const PORT = +(process.env.ZH_PORT || 8780);
@@ -136,6 +136,8 @@ async function handle(req, res) {
     up = await get(url, hdr);
     log('p', up.statusCode, kind, hostOf(url) + (hostOf(up.finalUrl) !== hostOf(url) ? ' → ' + hostOf(up.finalUrl) : ''), String(up.headers['content-type'] || '-').split(';')[0], (Date.now() - t0) + 'ms', req.headers.origin || '-');
     if (res.destroyed) { log('p klienten gick innan svaret', kind); up.destroy(); return; }
+    // Browsers hide 407 (and some 401) as a plain network error – pass it on as a readable error instead
+    if (up.statusCode === 407 || up.statusCode === 401) { up.resume(); finish(); return send(res, 502, 'upstream ' + up.statusCode); }
     const ct = String(up.headers['content-type'] || '');
     const isList = /mpegurl/i.test(ct) || /\.m3u8?$/i.test(new URL(up.finalUrl).pathname);
     if (isList && up.statusCode < 400) {
