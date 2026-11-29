@@ -1,0 +1,24 @@
+[Unit]
+Description=Zappio hemma (https for IPTV video)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=zappio
+Group=zappio
+Environment=ZH_DIR=/var/lib/zappio-home
+ExecStart=/usr/bin/node /opt/zappio-home/server.mjs
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/zappio-home
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

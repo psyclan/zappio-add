@@ -1,0 +1,65 @@
+#!/bin/bash
+# Zappio hemma – commands inside the container
+#   zappio-home setup    log in to Tailscale and publish the service with Funnel (https)
+#   zappio-home link     show the link that pairs the car
+#   zappio-home update   fetch the latest version
+#   zappio-home status   is everything running?
+#   zappio-home test     which app names does the IPTV provider accept? (status codes only)
+set -euo pipefail
+BASE="${ZH_BASE:-https://psyclan.github.io/zappio-add/home}"
+APP=/opt/zappio-home
+DATA=/var/lib/zappio-home
+PORT=8780
+
+ip_addr() { hostname -I 2>/dev/null | awk '{print $1}'; }
+
+case "${1:-}" in
+  setup)
+    echo "== Tailscale =="
+    if ! tailscale status >/dev/null 2>&1; then
+      echo "Öppna länken som visas nedan (t.ex. på mobilen) och logga in på Tailscale."
+      tailscale up --hostname=zappio-home
+    fi
+    echo "== Funnel (gör tjänsten nåbar på https) =="
+    echo "Första gången kan Tailscale visa en länk där du godkänner Funnel för ditt konto."
+    tailscale funnel --bg "$PORT"
+    name=$(tailscale status --json | sed -n 's/.*"DNSName": *"\([^"]*\)".*/\1/p' | head -1 | sed 's/\.$//')
+    if [ -n "$name" ]; then
+      echo "$name" > "$DATA/ts-name"; chown zappio:zappio "$DATA/ts-name"
+      echo
+      echo "Klart! Tjänsten nås på https://$name"
+      echo "Öppna inställningssidan på mobilen (hemma, samma wifi):  http://$(ip_addr):8781"
+    else
+      echo "Hittade inte Tailscale-namnet – kör 'zappio-home setup' igen."
+    fi
+    ;;
+  link)
+    runuser -u zappio -- env ZH_DIR="$DATA" node "$APP/server.mjs" link
+    ;;
+  update)
+    tmp=$(mktemp -d)
+    for f in server.mjs admin.html zappio-home zappio-home.service SHA256SUMS; do curl -fsSL "$BASE/$f" -o "$tmp/$f"; done
+    (cd "$tmp" && sha256sum -c --quiet SHA256SUMS)
+    install -m 644 "$tmp/server.mjs" "$tmp/admin.html" "$APP/"
+    install -m 755 "$tmp/zappio-home" /usr/local/bin/zappio-home
+    install -m 644 "$tmp/zappio-home.service" /etc/systemd/system/zappio-home.service
+    systemctl daemon-reload
+    rm -rf "$tmp"
+    systemctl restart zappio-home
+    echo "Uppdaterad till $(sed -n "s/^export const VERSION = '\(.*\)';/\1/p" "$APP/server.mjs")"
+    ;;
+  test)
+    # Which app names does the provider accept? Login is typed here and only used in this test
+    read -r -p "Server (t.ex. http://1.2.3.4:2095): " S
+    read -r -p "Användarnamn: " U
+    read -r -s -p "Lösenord: " P; echo
+    S="$S" U="$U" P="$P" node "$APP/server.mjs" test
+    ;;
+  status)
+    systemctl is-active zappio-home && curl -fsS "http://127.0.0.1:$PORT/v1/health"; echo
+    tailscale funnel status 2>/dev/null || echo "Funnel är inte igång – kör: zappio-home setup"
+    echo "Inställningssida: http://$(ip_addr):8781"
+    ;;
+  *)
+    echo "Användning: zappio-home setup | link | update | status | test"; exit 1 ;;
+esac

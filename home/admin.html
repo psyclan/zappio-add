@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Zappio hemma</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0b0f; color: #f5f5f7; font: 17px/1.5 -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .logo { display: inline-block; width: 36px; height: 36px; border-radius: 10px; vertical-align: -6px; margin-right: 10px; text-align: center; line-height: 36px; font-weight: 800; color: #fff; background: linear-gradient(140deg, #22d3ee, #3b82f6 45%, #6366f1); }
+  .box { background: #17171c; border-radius: 16px; padding: 16px 18px; margin-top: 18px; }
+  .dim { color: #a9a9b3; } .ok { color: #6fd08c; } .bad { color: #ff7b74; }
+  ol { padding-left: 22px; margin: 8px 0 0; } li { margin: 6px 0; }
+  code, .link { word-break: break-all; font: 13px/1.4 ui-monospace, Menlo, monospace; background: #0f0f13; border-radius: 10px; padding: 10px 12px; display: block; margin-top: 10px; color: #cfcfd6; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 13px 22px; margin: 12px 10px 0 0; background: #24242b; color: #f5f5f7; cursor: pointer; }
+  button.main { background: linear-gradient(140deg, #22d3ee, #3b82f6 45%, #6366f1); color: #fff; }
+  .blur { filter: blur(5px); }
+</style>
+</head>
+<body>
+<main>
+  <h1><span class="logo">Z</span>Zappio hemma</h1>
+  <div class="dim" id="ver"></div>
+
+  <div class="box" id="st"></div>
+
+  <div class="box" id="pair">
+    <b>Koppla bilen</b>
+    <ol>
+      <li>Tryck <b>Kopiera länken</b> här på mobilen.</li>
+      <li>I bilen: öppna Zappio-testsidan och tryck <b>Koppla Zappio hemma</b>.</li>
+      <li>Skanna QR-koden i bilen med mobilen, tryck <b>Klistra in</b> och <b>Skicka till bilen</b>.</li>
+    </ol>
+    <div class="link blur" id="link"></div>
+    <button class="main" id="copy">Kopiera länken</button><button id="show">Visa</button>
+    <div class="dim" id="msg"></div>
+  </div>
+
+  <div class="box">
+    <b>Byt nyckel</b>
+    <div class="dim">Gör det om länken har kommit i fel händer. Bilen måste kopplas igen efteråt.</div>
+    <form method="post" action="/rotate" onsubmit="return confirm('Byta nyckel? Bilen slutar fungera tills den kopplas igen.')"><button>Byt nyckel</button></form>
+  </div>
+
+  <div class="box dim">Länken innehåller nyckeln till din tjänst. Dela den inte. Den här sidan finns bara i ditt hemnätverk.</div>
+</main>
+<script>
+(function () {
+  var D = __DATA__;
+  var $ = function (id) { return document.getElementById(id); };
+  $('ver').textContent = 'Version ' + D.version + ' · ' + D.streams + ' strömmar just nu';
+  if (D.link) {
+    $('st').innerHTML = '<span class="ok">● Nåbar från internet</span><code></code>';
+    $('st').querySelector('code').textContent = D.name;
+    $('link').textContent = D.link;
+  } else {
+    $('st').innerHTML = '<span class="bad">● Tailscale är inte igång</span><div class="dim">Kör i containern: <code>tailscale up</code> och sedan <code>tailscale funnel --bg 8780</code></div>';
+    $('pair').style.display = 'none';
+  }
+  $('show').onclick = function () { $('link').classList.toggle('blur'); };
+  $('copy').onclick = function () {
+    var done = function () { $('msg').textContent = 'Kopierad.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(D.link).then(done, fallback); else fallback();
+    function fallback() {
+      var t = document.createElement('textarea'); t.value = D.link; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); done(); } catch (e) { $('msg').textContent = 'Markera länken och kopiera själv.'; $('link').classList.remove('blur'); }
+      document.body.removeChild(t);
+    }
+  };
+})();
+</script>
+</body>
+</html>
