@@ -211,25 +211,32 @@ function rawGet(url, ua) {
 async function uaTest() {
   const S = (process.env.S || '').replace(/\/+$/, ''), U = process.env.U || '', P = process.env.P || '', e = encodeURIComponent;
   if (!S || !U || !P) { console.log('Saknar server, användare eller lösen.'); return; }
-  let id = '';
+  let id = '', list = null;
   const getJson = (url, ua) => new Promise((ok) => (url.startsWith('https') ? https : http).get(url, { headers: ua ? { 'user-agent': ua } : {}, timeout: 15000 }, (r) => { const b = []; r.on('data', (c) => b.push(c)); r.on('end', () => { try { ok({ status: r.statusCode, json: JSON.parse(Buffer.concat(b).toString()) }); } catch (x) { ok({ status: r.statusCode }); } }); }).on('error', (x) => ok({ error: x.code || x.message })));
   console.log('-- Inloggning (API) per programnamn --');
   for (const [n, ua] of Object.entries(TEST_UAS)) {
     const r = await getJson(`${S}/player_api.php?username=${e(U)}&password=${e(P)}`, ua);
     const auth = r.json && r.json.user_info ? 'auth=' + r.json.user_info.auth + ' aktiva=' + r.json.user_info.active_cons + '/' + r.json.user_info.max_connections : '';
     console.log(n.padEnd(9), 'api  ', r.error ? 'FEL ' + r.error : r.status, auth);
-    if (!id && r.json && r.json.user_info) {
+    if (!list && r.json && r.json.user_info) {
       const l = await getJson(`${S}/player_api.php?username=${e(U)}&password=${e(P)}&action=get_live_streams`, ua);
-      id = l.json && l.json[0] && l.json[0].stream_id;
+      if (Array.isArray(l.json)) list = l.json;
     }
     await new Promise((x) => setTimeout(x, 800));
   }
-  console.log('-- Kanal per programnamn --');
-  if (!id) { console.log('Hittade ingen kanal att testa.'); return; }
-  for (const [n, ua] of Object.entries(TEST_UAS)) for (const ext of ['m3u8', 'ts']) {
-    const r = await rawGet(`${S}/live/${e(U)}/${e(P)}/${id}.${ext}`, ua);
-    console.log(n.padEnd(9), ext.padEnd(5), r.error ? 'FEL ' + r.error : `${r.status} server=${r.server}${r.to ? ' → ' + r.to : ''}${r.proxyAuth ? ' proxy-auth' : ''} ${r.bytes}b`);
-    await new Promise((x) => setTimeout(x, 1500));
+  if (!list || !list.length) { console.log('Hittade ingen kanallista.'); return; }
+  // Headings like "##### SVERIGE #####" are not real channels – skip them, and try a few real ones
+  const real = list.filter((c) => c && c.stream_id && !/^[\s#*=\-_|.~★•]{2,}|[#*=]{3,}/.test(String(c.name || '')) && String(c.name || '').trim().length > 1);
+  const want = (process.env.ID || '').trim();
+  const pick = want ? list.filter((c) => String(c.stream_id) === want) : [];
+  const step = Math.max(1, Math.floor(real.length / 4));
+  for (let i = Math.floor(step / 2); i < real.length && pick.length < 4; i += step) pick.push(real[i]);
+  console.log('-- Kanaler (' + list.length + ' i listan, ' + (list.length - real.length) + ' ser ut som rubriker) --');
+  console.log('Första i listan:', String(list[0].name || '').slice(0, 30));
+  for (const c of pick) for (const [n, ua] of [['VLC', TEST_UAS.VLC], ['Samsung', TEST_UAS.Samsung]]) for (const ext of ['ts', 'm3u8']) {
+    const r = await rawGet(`${S}/live/${e(U)}/${e(P)}/${c.stream_id}.${ext}`, ua);
+    console.log(String(c.stream_id).padEnd(7), String(c.name || '').slice(0, 22).padEnd(22), n.padEnd(8), ext.padEnd(5), r.error ? 'FEL ' + r.error : `${r.status}${r.to ? ' → ' + r.to : ''} ${r.bytes}b`);
+    await new Promise((x) => setTimeout(x, 1200));
   }
 }
 

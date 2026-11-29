@@ -53,7 +53,8 @@ case "${1:-}" in
     read -r -p "Server (t.ex. http://1.2.3.4:2095): " S
     read -r -p "Användarnamn: " U
     read -r -s -p "Lösenord: " P; echo
-    S="$S" U="$U" P="$P" node "$APP/server.mjs" test
+    read -r -p "Kanal-ID som fungerar på TV:n (tom = välj själv): " ID
+    S="$S" U="$U" P="$P" ID="$ID" node "$APP/server.mjs" test
     ;;
   status)
     systemctl is-active zappio-home && curl -fsS "http://127.0.0.1:$PORT/v1/health"; echo
