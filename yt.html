@@ -6,7 +6,7 @@
 <!-- YouTube needs to see which site the player is on (otherwise "Error 153") – this page gives it one -->
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
-<title>Zappio player</title>
+<title>Zappuno player</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   #p { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -17,8 +17,8 @@
 <script>
 (function () {
   'use strict';
-  // Zappio's YouTube player: plays a video (trailer, highlight, live stream) inside the Zappio TV app; Shorts loads the next one with 'load'.
-  // Zappio sends commands (play/pause, seek) and gets told when the video ends or fails.
+  // Zappuno's YouTube player: plays a video (trailer, highlight, live stream) inside the Zappuno TV app; Shorts loads the next one with 'load'.
+  // Zappuno sends commands (play/pause, seek) and gets told when the video ends or fails.
   var q = {}; location.hash.slice(1).split('&').forEach(function (p) { var i = p.indexOf('='); if (i > 0) q[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); });
   var id = /^[\w-]{11}$/.test(q.v || '') ? q.v : '';
   var player = null;
