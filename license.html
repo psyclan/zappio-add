@@ -46,6 +46,7 @@
   .terms { border-bottom: 0; } .terms span { display: inline; font-size: 15px; margin: 0; color: inherit; }
   .terms input { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: #3b82f6; }
   .terms a { color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .owner { display: block; text-align: center; margin-top: 18px; color: var(--accent); font-weight: 600; text-decoration: none; padding: 14px; border-radius: 14px; background: var(--card); }
   .dev { font: 13px/1.4 ui-monospace, Menlo, monospace; color: var(--text2); word-break: break-all; }
 </style>
 </head>
@@ -57,13 +58,13 @@
     <p class="lead" id="lead">Med Platinum hämtar TV:n sport, e-sport, omslag och topplistor via Zappuno-servern – utan egna API-nycklar.</p>
     <div class="group">
       <label><span id="ld">TV:ns enhets-ID</span><div class="dev" id="dev">–</div></label>
-      <label><span id="lk">Aktiverings- eller inbjudningskod <button class="paste" type="button" data-for="code">Klistra in</button></span><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-      <label id="daysRow"><span id="lt">Giltig i</span><select id="days"><option value="30">30 dagar</option><option value="365" selected>1 år</option><option value="3650">10 år</option></select></label>
-      <label><span id="ln">Namn på TV:n (valfritt)</span><input id="note" autocomplete="off" placeholder="The Frame"></label>
+      <label><span id="lk">Inbjudningskod (ZAP-XXXX) <button class="paste" type="button" data-for="code">Klistra in</button></span><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+            <label><span id="ln">Namn på TV:n (valfritt)</span><input id="note" autocomplete="off" placeholder="The Frame"></label>
     </div>
     <label class="terms" for="agree"><input type="checkbox" id="agree"><span><span id="agt">Jag har läst och godkänner Zappunos användarvillkor</span> – <a id="agl" href="terms.html#sv" target="_blank" rel="noopener">Läs villkoren</a></span></label>
     <button class="send" id="send" type="button">Aktivera på TV:n</button>
     <div class="msg" id="msg"></div>
+    <a class="owner" id="owner" href="#">Jag äger Zappuno – aktivera i adminportalen</a>
     <div class="safe"><b>🔒</b><span id="safe">Licensen skapas av din Zappuno-server och skickas krypterad med en nyckel som bara finns i QR-koden på TV:n.</span></div>
   </div>
   <div id="done" class="done hide"><div class="big">✓</div><h1 id="dh">Klart!</h1><p class="lead" id="dl">Titta på TV:n – Platinum slås på när licensen är kontrollerad.</p></div>
@@ -72,6 +73,7 @@
 (function () {
   'use strict';
   var RELAY = 'https://ntfy.sh/';
+  var rawHash = location.hash.slice(1);
   var h = {}; location.hash.slice(1).split('&').forEach(function (p) { var i = p.indexOf('='); if (i > 0) h[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); });
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
   var $ = function (id) { return document.getElementById(id); };
@@ -79,22 +81,21 @@
   var T = en ? {
     agt: 'I have read and accept the Zappuno terms of use', agl: 'Read the terms', e_terms: 'Accept the terms of use first',
     h1: 'Activate Platinum', lead: 'With Platinum the TV gets sport, e-sport, covers and top lists through the Zappuno server – no API keys of your own.',
-    ld: 'TV device ID', lk: 'Activation or invite code', lt: 'Valid for', ln: 'Name of the TV (optional)', send: 'Activate on the TV', paste: 'Paste', sending: 'Activating…',
+    ld: 'TV device ID', lk: 'Invite code (ZAP-XXXX)', owner: 'I own Zappuno – activate in the admin portal', e_invite: 'Enter an invite code (ZAP-XXXX). Are you the owner? Use the admin portal below.', ln: 'Name of the TV (optional)', send: 'Activate on the TV', paste: 'Paste', sending: 'Activating…',
     safe: 'The licence is made by your Zappuno server and sent encrypted with a key that only exists in the QR code on the TV.', dh: 'Done!', dl: 'Look at the TV – Platinum turns on once the licence is checked.',
     d30: '30 days', d365: '1 year', d3650: '10 years',
     e_link: 'Scan the QR code on the TV again – this link is not complete.', e_fill: 'Enter the activation code',
     i_format: 'That does not look like an invite code (ZAP-XXXX).', i_unknown: 'Unknown invite code – check it with the person who invited you.', i_used: 'All invites on this code are used.', i_self: 'You cannot use your own invite code.', i_twice: 'This TV has already used an invite.', i_has: 'This TV already has Platinum.', i_full: 'The beta is full right now – try again later.', i_old: 'Update Zappuno on the TV to 1.76 or later, then scan the QR code again.', i_rate: 'Too many tries – wait a while.', i_done: 'Look at the TV – Platinum turns on in a moment. Welcome to the beta!', e_code: 'Wrong activation code', e_srv: 'The server could not make a licence: ', e_net: 'Could not reach the server or the TV. Check the connection and try again.', e_crypto: 'This browser cannot encrypt. Try Safari or Chrome.'
   } : {
-    send: 'Aktivera på TV:n', paste: 'Klistra in', sending: 'Aktiverar…', e_terms: 'Godkänn användarvillkoren först',
+    send: 'Aktivera på TV:n', paste: 'Klistra in', sending: 'Aktiverar…', e_terms: 'Godkänn användarvillkoren först', e_invite: 'Skriv en inbjudningskod (ZAP-XXXX). Äger du Zappuno? Använd adminportalen nedan.',
     i_format: 'Det ser inte ut som en inbjudningskod (ZAP-XXXX).', i_unknown: 'Okänd inbjudningskod – kolla med den som bjöd in dig.', i_used: 'Alla inbjudningar på den här koden är använda.', i_self: 'Du kan inte använda din egen inbjudningskod.', i_twice: 'Den här TV:n har redan använt en inbjudan.', i_has: 'Den här TV:n har redan Platinum.', i_full: 'Betan är full just nu – försök igen senare.', i_old: 'Uppdatera Zappuno på TV:n till 1.76 eller senare och skanna QR-koden igen.', i_rate: 'För många försök – vänta en stund.', i_done: 'Titta på TV:n – Platinum slås på om en stund. Välkommen till betan!',
     e_link: 'Skanna QR-koden på TV:n igen – den här länken är inte komplett.', e_fill: 'Skriv in aktiveringskoden', e_code: 'Fel aktiveringskod', e_srv: 'Servern kunde inte skapa en licens: ', e_net: 'Kunde inte nå servern eller TV:n. Kontrollera uppkopplingen och försök igen.', e_crypto: 'Den här webbläsaren kan inte kryptera. Prova Safari eller Chrome.'
   };
   if (en) {
     document.documentElement.lang = 'en'; document.title = 'Zappuno – activate Platinum';
-    ['h1', 'lead', 'safe', 'dh', 'dl', 'ld', 'lt', 'ln', 'send'].forEach(function (k) { $(k).textContent = T[k]; });
+    ['h1', 'lead', 'safe', 'dh', 'dl', 'ld', 'ln', 'send', 'owner'].forEach(function (k) { $(k).textContent = T[k]; });
     $('lk').firstChild.textContent = T.lk + ' ';
     $('agt').textContent = T.agt; $('agl').textContent = T.agl; $('agl').href = 'terms.html#en';
-    var o = $('days').options; o[0].text = T.d30; o[1].text = T.d365; o[2].text = T.d3650;
   }
   Array.prototype.forEach.call(document.querySelectorAll('.paste'), function (b) {
     b.textContent = T.paste;
@@ -106,22 +107,21 @@
   function unb64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
   var ok = h.t && h.k && h.d && h.s && /^[A-Za-z0-9_-]{16,}$/.test(h.t) && /^[A-Za-z0-9_-]{40,}$/.test(h.k) && /^https:\/\/[\w.-]+(:\d+)?$/.test(h.s);
   if (!ok) { msg(T.e_link); $('send').disabled = true; } else $('dev').textContent = h.d;
+  // the owner makes licences in the admin portal (behind Cloudflare Access) – the same QR data goes along in the fragment
+  if (ok) $('owner').href = 'https://admin.zappuno.app/admin/activate#' + rawHash; else $('owner').style.display = 'none';
   if (!window.crypto || !crypto.subtle) { msg(T.e_crypto); $('send').disabled = true; }
   var key = ok ? unb64u(h.k) : null, topic = 'zappio-' + h.t;
   var isInvite = function (c) { return /^ZAP-?[A-Z0-9]{4}$/i.test(String(c || '').trim()); };
-  // An invite code needs no end date (the server decides) – hide that row while one is typed
-  $('code').addEventListener('input', function () { $('daysRow').style.display = isInvite($('code').value) ? 'none' : ''; });
-  if (h.i && isInvite(h.i)) { $('code').value = h.i.toUpperCase(); $('daysRow').style.display = 'none'; }
+  if (h.i && isInvite(h.i)) $('code').value = h.i.toUpperCase();
   $('send').onclick = function () {
     var code = $('code').value.trim();
     if (!code) return msg(T.e_fill);
     if (!$('agree').checked) return msg(T.e_terms);   // the terms of use are accepted before a licence is made
     var invite = isInvite(code);
+    if (!invite) return msg(T.e_invite);
     var btn = $('send'); btn.disabled = true; btn.textContent = T.sending; $('msg').className = 'msg';
     var fail = function (t) { btn.disabled = false; btn.textContent = T.send; msg(t); };
-    var req = invite
-      ? fetch(h.s + '/v1/ref/redeem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: code, dev: h.d, hw: h.w || '', note: $('note').value.trim() }), referrerPolicy: 'no-referrer' })
-      : fetch(h.s + '/v1/admin/license', { method: 'POST', headers: { 'content-type': 'application/json', 'x-zappio-admin': code }, body: JSON.stringify({ dev: h.d, days: +$('days').value, note: $('note').value.trim() }), referrerPolicy: 'no-referrer' });
+    var req = fetch(h.s + '/v1/ref/redeem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: code, dev: h.d, hw: h.w || '', note: $('note').value.trim() }), referrerPolicy: 'no-referrer' });
     req
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { st: r.status, j: j }; }); })
       .then(function (res) {
