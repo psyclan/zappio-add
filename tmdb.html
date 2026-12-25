@@ -67,6 +67,11 @@
 (function () {
   'use strict';
   var RELAY = 'https://ntfy.sh/', API = 'https://api.themoviedb.org/3', SK = 'zappio-tmdb';
+  // Our own mailbox (the TV listens there); a copy to the old relay for TVs with a version before 2.0.133
+  function sendBox(topic, body) {
+    var o = { method: 'POST', body: body, referrerPolicy: 'no-referrer' }, old = fetch(RELAY + topic, o).catch(function () { return { ok: false, status: 0 }; });
+    return fetch('https://zappio-api.andreas-9ac.workers.dev/v1/box/' + topic, o).then(function (r) { return r.ok ? r : old; }, function () { return old; });
+  }
   var $ = function (id) { return document.getElementById(id); };
   function parse(s) { var o = {}; s.split('&').forEach(function (p) { var i = p.indexOf('='); if (i > 0) o[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); }); return o; }
   var h = parse(location.hash.slice(1)), q = parse(location.search.slice(1));
@@ -119,7 +124,7 @@
     return crypto.subtle.importKey('raw', unb64u(st.k), { name: 'AES-GCM' }, false, ['encrypt']).then(function (k) {
       return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify(d)));
     }).then(function (ct) {
-      return fetch(RELAY + 'zappio-' + st.t, { method: 'POST', body: 'z1.' + b64u(iv) + '.' + b64u(new Uint8Array(ct)), referrerPolicy: 'no-referrer' });
+      return sendBox('zappio-' + st.t, 'z1.' + b64u(iv) + '.' + b64u(new Uint8Array(ct)));
     }).then(function (r) { if (!r.ok) throw new Error(r.status); });
   }
   function toTmdb(token) {

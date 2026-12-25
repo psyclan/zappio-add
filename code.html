@@ -45,6 +45,11 @@
   'use strict';
   var SERVER = 'https://zappio-api.andreas-9ac.workers.dev';
   var RELAY = 'https://ntfy.sh/';
+  // Our own mailbox (the TV listens there); a copy to the old relay for TVs with a version before 2.0.133
+  function sendBox(topic, body) {
+    var o = { method: 'POST', body: body, referrerPolicy: 'no-referrer' }, old = fetch(RELAY + topic, o).catch(function () { return { ok: false, status: 0 }; });
+    return fetch('https://zappio-api.andreas-9ac.workers.dev/v1/box/' + topic, o).then(function (r) { return r.ok ? r : old; }, function () { return old; });
+  }
   var $ = function (id) { return document.getElementById(id); };
   var q = {}; location.search.slice(1).split('&').forEach(function (p) { var i = p.indexOf('='); if (i > 0) q[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); });
   if (/^https:\/\/[\w.-]+$/.test(q.s || '')) SERVER = q.s;
@@ -94,7 +99,7 @@
       }).then(function (bits) { return crypto.subtle.digest('SHA-256', bits); }).then(function (h) {
         return crypto.subtle.exportKey('raw', mine.publicKey).then(function (pub) {
           // Our public half goes to the TV through the mailbox; the shared key never leaves the two devices
-          return fetch(RELAY + d.topic, { method: 'POST', body: 'zk.' + b64u(new Uint8Array(pub)), referrerPolicy: 'no-referrer' }).then(function (r) {
+          return sendBox(d.topic, 'zk.' + b64u(new Uint8Array(pub))).then(function (r) {
             if (!r.ok) throw new Error(r.status);
             location.replace(PAGES[d.mode] + '#t=' + d.topic.slice(7) + '&k=' + b64u(new Uint8Array(h)) + (d.x || ''));
           });

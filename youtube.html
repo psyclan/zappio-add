@@ -68,6 +68,11 @@
 (function () {
   'use strict';
   var RELAY = 'https://ntfy.sh/';
+  // Our own mailbox (the TV listens there); a copy to the old relay for TVs with a version before 2.0.133
+  function sendBox(topic, body) {
+    var o = { method: 'POST', body: body, referrerPolicy: 'no-referrer' }, old = fetch(RELAY + topic, o).catch(function () { return { ok: false, status: 0 }; });
+    return fetch('https://zappio-api.andreas-9ac.workers.dev/v1/box/' + topic, o).then(function (r) { return r.ok ? r : old; }, function () { return old; });
+  }
   var h = {}; location.hash.slice(1).split('&').forEach(function (p) { var i = p.indexOf('='); if (i > 0) h[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); });
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
   var $ = function (id) { return document.getElementById(id); };
@@ -110,7 +115,7 @@
     crypto.subtle.importKey('raw', key, { name: 'AES-GCM' }, false, ['encrypt']).then(function (k) {
       return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify(d)));
     }).then(function (ct) {
-      return fetch(RELAY + topic, { method: 'POST', body: 'z1.' + b64u(iv) + '.' + b64u(new Uint8Array(ct)), referrerPolicy: 'no-referrer' });
+      return sendBox(topic, 'z1.' + b64u(iv) + '.' + b64u(new Uint8Array(ct)));
     }).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       key = null; $('key').value = '';
