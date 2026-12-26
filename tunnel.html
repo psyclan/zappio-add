@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0b0f">
+<link rel="icon" href="img/zappuno-icon.png"><link rel="apple-touch-icon" href="img/zappuno-touch.png">
+<title>Zappuno – skicka din tunnel</title>
+<style>
+  :root { --bg: #0b0b0f; --card: #17171c; --line: rgba(255,255,255,.1); --text: #f5f5f7; --text2: rgba(245,245,247,.68); --accent: #6aa8ff; --ok: #6fd08c; --err: #ff6961; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: 28px 20px calc(40px + env(safe-area-inset-bottom)); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; letter-spacing: -.01em; }
+  .brand i { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(140deg, #22d3ee 0%, #3b82f6 45%, #6366f1 100%); box-shadow: 0 4px 14px rgba(59,130,246,.35); display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-weight: 800; font-size: 22px; letter-spacing: -.04em; color: #fff; }
+  h1 { font-size: 30px; line-height: 1.15; letter-spacing: -.02em; margin: 26px 0 8px; }
+  p.lead { margin: 0 0 22px; color: var(--text2); }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--card); border-radius: 12px; padding: 3px; margin-bottom: 18px; }
+  .seg button { border: 0; background: transparent; color: var(--text2); font: inherit; font-weight: 600; padding: 9px 0; border-radius: 10px; }
+  .seg button.on { background: #2c2c33; color: var(--text); }
+  .group { background: var(--card); border-radius: 16px; overflow: hidden; }
+  label { display: block; padding: 12px 16px 12px; border-bottom: 1px solid var(--line); }
+  label:last-child { border-bottom: 0; }
+  label span { display: block; font-size: 13px; color: var(--text2); margin-bottom: 4px; }
+  input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; padding: 0; }
+  input::placeholder { color: rgba(245,245,247,.32); }
+  .opt { font-size: 13px; color: var(--text2); margin: 18px 4px 8px; }
+  .paste { float: right; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; padding: 0; }
+  button.send { width: 100%; margin-top: 24px; border: 0; border-radius: 14px; padding: 16px; background: var(--text); color: #111; font: inherit; font-weight: 700; font-size: 18px; }
+  button.send:disabled { opacity: .5; }
+  .safe { display: flex; gap: 10px; margin-top: 20px; font-size: 14px; color: var(--text2); }
+  .safe b { color: var(--ok); }
+  .msg { margin-top: 18px; padding: 14px 16px; border-radius: 14px; font-weight: 600; display: none; }
+  .msg.ok { display: block; background: rgba(111,208,140,.14); color: var(--ok); }
+  .msg.err { display: block; background: rgba(255,105,97,.14); color: var(--err); }
+  .hide { display: none; }
+  .done { text-align: center; padding-top: 40px; }
+  .done .big { font-size: 64px; }
+  .link { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .steps { margin: 0 0 22px; padding-left: 22px; color: var(--text2); }
+  .steps li { margin-bottom: 6px; }
+  textarea { width: 100%; min-height: 150px; border: 0; outline: 0; background: transparent; color: var(--text); font: 13px/1.5 ui-monospace, Menlo, monospace; padding: 0; resize: vertical; }
+  .file { display: flex; align-items: center; justify-content: center; min-height: 56px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--accent); font-weight: 600; padding: 0 16px; margin-bottom: 14px; }
+  .file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .found { color: var(--ok); font-weight: 600; margin: 14px 4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="img/zappuno-logo.webp" alt="Zappuno" height="30"></div>
+  <div id="form">
+    <h1 id="h1">Titta som hemma</h1>
+    <p class="lead" id="lead">Skicka din WireGuard-fil till TV:n. Då kan Zappuno titta genom ditt nät hemma när du är på resa.</p>
+    <ol class="steps">
+      <li id="s1"><b>UniFi:</b> Settings → VPN → VPN Server → WireGuard. Lägg till en klient för den här TV:n och ladda ner filen (.conf).</li>
+      <li id="s2">Har du en annan WireGuard-tjänst? Ladda ner filen där.</li>
+      <li id="s3">Välj filen här, eller klistra in texten.</li>
+    </ol>
+    <label class="file"><input id="file" type="file"><b id="lf">Välj fil</b></label>
+    <div class="group"><label><span id="lk">Innehållet i filen <button class="paste" type="button" id="paste">Klistra in</button></span><textarea id="conf" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="[Interface]&#10;PrivateKey = …"></textarea></label></div>
+    <div class="found hide" id="found"></div>
+    <button class="send" id="send" type="button">Skicka till TV:n</button>
+    <div class="msg" id="msg"></div>
+    <div class="safe"><b>🔒</b><span id="safe">Filen är en nyckel till ditt nät. Den krypteras här med en nyckel som bara finns i QR-koden, sparas bara på TV:n och kan inte läsas av Zappuno. Använd en egen klient per enhet, så kan du stänga av en i taget.</span></div>
+  </div>
+  <div id="done" class="done hide"><div class="big">✓</div><h1 id="dh">Skickat!</h1><p class="lead" id="dl">Titta på TV:n. Första gången frågar Android om lov – välj OK. Ta sedan bort filen från mobilen.</p></div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var h = {}; location.hash.slice(1).split('&').forEach(function (p) { var i = p.indexOf('='); if (i > 0) h[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); });
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  var $ = function (id) { return document.getElementById(id); }, en = h.l ? h.l !== 'sv' : !/^sv/i.test(navigator.language || '');
+  var T = en ? {
+    h1: 'Watch as at home', lead: 'Send your WireGuard file to the TV. Zappuno can then watch over your network at home when you travel.',
+    s1: 'UniFi: Settings → VPN → VPN Server → WireGuard. Add a client for this TV and download the file (.conf).', s2: 'Another WireGuard service? Download the file there.', s3: 'Choose the file here, or paste the text.',
+    lf: 'Choose file', lk: 'What the file says', send: 'Send to TV', paste: 'Paste', sending: 'Sending…', found: 'The file looks right.',
+    safe: 'The file is a key to your network. It is encrypted here with a key that only exists in the QR code, kept only on the TV and can not be read by Zappuno. Use one client per device, so you can switch off one at a time.',
+    dh: 'Sent!', dl: 'Look at the TV. The first time Android asks for permission – choose OK. Then delete the file from your phone.',
+    e_link: 'Scan the QR code on the TV again – this link is not complete.', e_fill: 'Choose a file first.', e_file: 'This is not a WireGuard file. It should start with [Interface] and have a [Peer] with an Endpoint.', e_net: 'Could not send. Check the connection and try again.', e_crypto: 'This browser cannot encrypt. Try Safari or Chrome.'
+  } : {
+    send: 'Skicka till TV:n', paste: 'Klistra in', sending: 'Skickar…', found: 'Filen ser rätt ut.',
+    e_link: 'Skanna QR-koden på TV:n igen – den här länken är inte komplett.', e_fill: 'Välj en fil först.', e_file: 'Det här är inte en WireGuard-fil. Den ska börja med [Interface] och ha en [Peer] med en Endpoint.', e_net: 'Kunde inte skicka. Kontrollera uppkopplingen och försök igen.', e_crypto: 'Den här webbläsaren kan inte kryptera. Prova Safari eller Chrome.'
+  };
+  if (en) { document.documentElement.lang = 'en'; document.title = 'Zappuno – send your tunnel'; ['h1', 'lead', 's1', 's2', 's3', 'lf', 'send', 'safe', 'dh', 'dl'].forEach(function (k) { $(k).textContent = T[k]; }); $('lk').firstChild.textContent = T.lk + ' '; }
+  var good = function (x) { return /^\s*\[Interface\]/im.test(x) && /^\s*PrivateKey\s*=\s*\S+/im.test(x) && (x.match(/^\s*\[Peer\]/gim) || []).length === 1 && /^\s*Endpoint\s*=\s*\S+:\d+/im.test(x) && x.length < 8000; };
+  function msg(m) { var e = $('msg'); e.textContent = m; e.className = m ? 'msg err' : 'msg'; }
+  function look() { var x = $('conf').value, g = good(x); $('found').textContent = T.found; $('found').className = 'found' + (g ? '' : ' hide'); if (g || !x) msg(''); return g; }
+  $('conf').oninput = look;
+  $('file').onchange = function () { var f = this.files[0], r = new FileReader(); if (!f) return; if (f.size > 8000) return msg(T.e_file); r.onload = function () { $('conf').value = String(r.result); if (!look()) msg(T.e_file); }; r.readAsText(f); this.value = ''; };
+  $('paste').textContent = T.paste;
+  if (!navigator.clipboard || !navigator.clipboard.readText) $('paste').className += ' hide';
+  $('paste').onclick = function (e) { e.preventDefault(); navigator.clipboard.readText().then(function (x) { $('conf').value = x.trim(); if (!look()) msg(T.e_file); }).catch(function () {}); };
+  function b64u(a) { var s = ''; for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  var ok = h.t && h.k && /^[A-Za-z0-9_-]{16,}$/.test(h.t) && /^[A-Za-z0-9_-]{40,}$/.test(h.k);
+  if (!ok) { msg(T.e_link); $('send').disabled = true; }
+  if (!window.crypto || !crypto.subtle) { msg(T.e_crypto); $('send').disabled = true; }
+  var key = ok ? unb64u(h.k) : null, topic = 'zappio-' + h.t;
+  $('send').onclick = function () {
+    var x = $('conf').value.trim(); if (!x) return msg(T.e_fill); if (!good(x)) return msg(T.e_file);
+    var btn = $('send'); btn.disabled = true; btn.textContent = T.sending; msg('');
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    crypto.subtle.importKey('raw', key, { name: 'AES-GCM' }, false, ['encrypt']).then(function (k) { return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify({ v: 1, kind: 'tunnel', conf: x }))); })
+      // only our own mailbox, which forgets it: never the old relay
+      .then(function (ct) { return fetch('https://zappio-api.andreas-9ac.workers.dev/v1/box/' + topic, { method: 'POST', body: 'z1.' + b64u(iv) + '.' + b64u(new Uint8Array(ct)), referrerPolicy: 'no-referrer' }); })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); key = null; $('conf').value = ''; $('form').className = 'hide'; $('done').className = 'done'; window.scrollTo(0, 0); })
+      .catch(function () { btn.disabled = false; btn.textContent = T.send; msg(T.e_net); });
+  };
+})();
+</script>
+</body>
+</html>
