@@ -121,7 +121,7 @@
     if (!invite) return msg(T.e_invite);
     var btn = $('send'); btn.disabled = true; btn.textContent = T.sending; $('msg').className = 'msg';
     var fail = function (t) { btn.disabled = false; btn.textContent = T.send; msg(t); };
-    var req = fetch(h.s + '/v1/ref/redeem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: code, dev: h.d, hw: h.w || '', note: $('note').value.trim() }), referrerPolicy: 'no-referrer' });
+    var req = fetch('https://zappio-api.andreas-9ac.workers.dev/v1/ref/redeem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: code, dev: h.d, hw: h.w || '', note: $('note').value.trim() }), referrerPolicy: 'no-referrer' });
     req
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { st: r.status, j: j }; }); })
       .then(function (res) {

@@ -52,7 +52,6 @@
   }
   var $ = function (id) { return document.getElementById(id); };
   var q = {}; location.search.slice(1).split('&').forEach(function (p) { var i = p.indexOf('='); if (i > 0) q[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); });
-  if (/^https:\/\/[\w.-]+$/.test(q.s || '')) SERVER = q.s;
   var en = !/^sv/i.test(navigator.language || '');
   var T = en ? { h1: 'Type the code from the TV', lead: 'The code is shown under the QR code on the TV and works for 10 minutes.', lc: 'Code (6 digits)', send: 'Continue',
     safe: 'The phone and the TV agree on a key of their own. What you type in the next step is encrypted with it – neither the Zappuno server nor the mailbox can read it.',
